@@ -48,6 +48,9 @@ where = ["src"]
 [tool.setuptools.package-data]
 scoreproof = ["index.html", "drop.html", "autoband.html", "privacy.html", "terms.html", "icon.png"]
 
+[tool.vercel]
+entrypoint = "api/index.py"
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 

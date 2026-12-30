@@ -475,7 +475,7 @@ async def autoband_home(request: Request) -> HTMLResponse:
 
 async def home(request: Request) -> HTMLResponse:
     page = (
-        resources.files("scoreproof").joinpath("drop.html").read_text(encoding="utf-8")
+        resources.files("scoreproof").joinpath("index.html").read_text(encoding="utf-8")
     )
     return HTMLResponse(page.replace("{{MCP_URL}}", f"{public_url()}/mcp"))
 

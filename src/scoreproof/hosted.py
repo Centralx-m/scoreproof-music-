@@ -466,6 +466,13 @@ def list_formats() -> dict[str, Any]:
 # The web side -------------------------------------------------------------------
 
 
+async def autoband_home(request: Request) -> HTMLResponse:
+    page = (
+        resources.files("scoreproof").joinpath("autoband.html").read_text(encoding="utf-8")
+    )
+    return HTMLResponse(page)
+
+
 async def home(request: Request) -> HTMLResponse:
     page = (
         resources.files("scoreproof").joinpath("drop.html").read_text(encoding="utf-8")
@@ -730,6 +737,7 @@ def create_app():
     app.router.routes.extend(
         [
             Route("/", home),
+            Route("/autoband", autoband_home),
             Route("/health", health),
             Route("/privacy", page("privacy.html")),
             Route("/terms", page("terms.html")),

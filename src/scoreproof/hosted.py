@@ -44,6 +44,7 @@ from scoreproof import __version__, analysis, formats, transform
 from scoreproof.convert import convert_any
 from scoreproof.errors import ScoreError
 from scoreproof.render import render as render_score
+from scoreproof import magic_chords
 
 MAX_BYTES = 10 * 1024 * 1024
 KEEP_SECONDS = 24 * 60 * 60
@@ -738,6 +739,12 @@ def create_app():
         [
             Route("/", home),
             Route("/autoband", autoband_home),
+            Route("/chords", page("magic_chords.html")),
+            Route("/api/magic-chords/analyze", magic_chords.analyze_upload, methods=["POST"]),
+            Route("/api/magic-chords/analyze-url", magic_chords.analyze_url, methods=["POST"]),
+            Route("/api/magic-chords/jobs/{job_id}", magic_chords.job_status),
+            Route("/api/magic-chords/jobs/{job_id}/result", magic_chords.job_result),
+            Route("/api/magic-chords/jobs/{job_id}/export", magic_chords.job_export),
             Route("/health", health),
             Route("/privacy", page("privacy.html")),
             Route("/terms", page("terms.html")),

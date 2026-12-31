@@ -72,10 +72,10 @@ async def analyze_upload(request: Request):
     boundary = "----ScoreproofMagic" + secrets.token_hex(16)
     safe_name = name.replace('"', "").replace("\r", "").replace("\n", "")
     body = (
-        f"--{boundary}\\r\\n"
-        f'Content-Disposition: form-data; name="file"; filename="{safe_name}"\\r\\n'
-        f"Content-Type: application/octet-stream\\r\\n\\r\\n"
-    ).encode("utf-8") + data + f"\\r\\n--{boundary}--\\r\\n".encode("ascii")
+        f"--{boundary}\r\n"
+        f'Content-Disposition: form-data; name="file"; filename="{safe_name}"\r\n'
+        f"Content-Type: application/octet-stream\r\n\r\n"
+    ).encode("utf-8") + data + f"\r\n--{boundary}--\r\n".encode("ascii")
     try:
         _, _, result = await run_in_threadpool(
             _request, "analyze", "POST", body, f"multipart/form-data; boundary={boundary}"

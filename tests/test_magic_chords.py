@@ -17,7 +17,7 @@ def test_upload_uses_real_multipart_crlf(monkeypatch):
         return 202, {}, b'{"job_id":"test-job","status":"processing"}'
 
     monkeypatch.setattr(magic_chords, "run_in_threadpool", fake_run_in_threadpool)
-    app = Starlette(routes=[Route("/analyze", magic_chords.analyze_upload, methods=["POST"])])
+    app = Starlette(\n        routes=[Route("/analyze", magic_chords.analyze_upload, methods=["POST"])]\n    )
     audio = b"RIFF-test-audio"
     with TestClient(app) as client:
         response = client.post("/analyze?name=voice.wav", content=audio)
@@ -25,7 +25,7 @@ def test_upload_uses_real_multipart_crlf(monkeypatch):
     assert response.status_code == 202
     assert response.json()["job_id"] == "test-job"
     body = captured["args"][2]
-    boundary = captured["args"][4].split("boundary=", 1)[1].encode()
+    boundary = captured["args"][3].split("boundary=", 1)[1].encode()
     assert body.startswith(b"--" + boundary + b"\r\n")
     assert b'Content-Disposition: form-data; name="file"; filename="voice.wav"\r\n' in body
     assert b"\r\n\r\n" in body
@@ -42,7 +42,7 @@ def test_upload_rejects_empty_audio():
 
 
 def test_url_analysis_requires_https():
-    app = Starlette(routes=[Route("/analyze-url", magic_chords.analyze_url, methods=["POST"])])
+    app = Starlette(\n        routes=[Route("/analyze-url", magic_chords.analyze_url, methods=["POST"])]\n    )
     with TestClient(app) as client:
         response = client.post("/analyze-url", json={"url": "http://example.com/song.mp3"})
     assert response.status_code == 400

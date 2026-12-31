@@ -21,7 +21,7 @@ button,select,input[type=number]{font:inherit;color:var(--text);background:#1a2a
 </style>
 </head>
 <body>
-<header><div><div class="brand">AUTO <span>BAND</span></div><div class="tag">by Scoreproof · voice-to-arrangement studio</div></div><span class="pill">LOCAL AUDIO PROCESSING</span></header>
+<header><div><div class="brand">AUTO <span>BAND</span></div><div class="tag">by Scoreproof · voice-to-arrangement studio</div></div><div style="display:flex;align-items:center;gap:12px"><a href="/chords" style="color:var(--gold);font-size:12px;font-weight:700;text-decoration:none">Chord Intelligence ↗</a><span class="pill">LOCAL AUDIO PROCESSING</span></div></header>
 <main>
 <section class="hero"><div><h1>Turn a voice note into a band.</h1><p>Import a hum, melody or rough recording. Detect its pitch and timing, then build editable piano, bass, chord, drum and horn layers around it.</p></div><span class="pill">MIDI export · multitrack arrangement</span></section>
 <div class="layout">
@@ -102,6 +102,61 @@ $('follow').onchange=()=>{const t=tracks.find(t=>t.kind==='voice');if(t){t.instr
 $('fxPreset').onchange=()=>{const p=$('fxPreset').value;const vals={clean:[15,0],warm:[35,8],wide:[55,18],echo:[20,65],dream:[85,25],grit:[8,5]}[p];$('reverb').value=vals[0];$('delay').value=vals[1];$('revVal').textContent=vals[0]+'%';$('delayVal').textContent=vals[1]+'%';};
 $('followVocal').onclick=()=>{let t=tracks.find(t=>t.kind==='voice');if(t){t.instrument=$('follow').value;const strength=Number($('followStrength').value)/100;t.notes=t.notes.map(n=>({...n,end:n.start+Math.max(.08,(n.end-n.start)*(.65+strength*.7))}));}const old=tracks.find(t=>t.kind==='drum');if(old){tracks=tracks.filter(t=>t.kind!=='drum');}const rhythm=makeGroove();tracks.push({name:'Vocal-follow beat',kind:'drum',instrument:$('drumSound').value,notes:rhythm});render();setStatus('buildStatus','Vocal-follow sound, effects and '+$('groove').selectedOptions[0].text+' rhythm applied. Press Play to hear it.','ok');};
 function makeGroove(){const bpm=Math.max(50,Number($('tempo').value)||100),beat=60/bpm,bars=Math.max(2,Math.ceil(barsEnd()/(beat*4))),out=[],style=$('groove').value,kit=$('drumSound').value;for(let bar=0;bar<bars;bar++){for(let step=0;step<16;step++){const time=bar*beat*4+step*beat/4,even=step%4===0,back=step===4||step===12;let kick=false,snare=false,hat=false;if(style==='dance'){kick=even;snare=back;hat=step%2===0;}else if(style==='afro'){kick=[0,3,7,10].includes(step);snare=[4,12].includes(step);hat=[2,6,10,14].includes(step);}else if(style==='hiphop'){kick=[0,7,10].includes(step);snare=back;hat=step%2===0;}else if(style==='trap'){kick=[0,7,10].includes(step);snare=[4,12].includes(step);hat=step%2===0||step===7||step===15;}else if(style==='shuffle'){kick=[0,6,8].includes(step);snare=[4,12].includes(step);hat=[0,3,4,7,8,11,12,15].includes(step);}else{kick=even;snare=back;hat=step%2===0;}if(kick)out.push({midi:kit==='808'?35:36,start:time,end:time+.14,kind:'drum',drum:'Kick'});if(snare)out.push({midi:kit==='electronic'?40:38,start:time,end:time+.13,kind:'drum',drum:'Snare'});if(hat)out.push({midi:kit==='afro'?46:42,start:time,end:time+.05,kind:'drum',drum:'Hat'});if(kit==='afro'&&[5,11,15].includes(step))out.push({midi:75,start:time,end:time+.1,kind:'drum',drum:'Percussion'});}}return out;}
+
+function magicPitchClass(root){
+ const m=String(root||"").match(/^([A-G])([#b]?)$/i);if(!m)return null;
+ const base={C:0,D:2,E:4,F:5,G:7,A:9,B:11}[m[1].toUpperCase()];
+ return (base+(m[2]==="#"?1:m[2]==="b"?-1:0)+12)%12;
+}
+function magicChordNotes(data){
+ const meta=data?.analysis||data?.metadata||data;
+ const raw=data?.chords||data?.progression||data?.segments||meta?.chords||[];
+ if(!Array.isArray(raw))return {chords:[],bass:[],tempo:null,key:null};
+ const parsed=raw.map((item,index)=>{
+  const symbol=typeof item==="string"?item:(item?.chord||item?.label||item?.name||item?.symbol||"");
+  const match=String(symbol).trim().match(/^([A-G])([#b]?)(.*)$/i);
+  if(!match)return null;
+  const root=magicPitchClass(match[1]+(match[2]||""));if(root===null)return null;
+  const quality=match[3].toLowerCase().replace(/[\s:]/g,"");
+  let intervals=quality.includes("dim")?[0,3,6]:quality.includes("aug")||quality.includes("+")?[0,4,8]:quality.includes("sus2")?[0,2,7]:quality.includes("sus4")||quality==="sus"?[0,5,7]:quality.startsWith("m")&&!quality.startsWith("maj")?[0,3,7]:[0,4,7];
+  if(quality.includes("maj7"))intervals.push(11);
+  else if(quality.includes("dim7"))intervals.push(9);
+  else if(/7|9|11|13/.test(quality))intervals.push(10);
+  else if(quality.includes("6"))intervals.push(9);
+  const slash=String(symbol).match(/\/([A-G][#b]?)(?:\b|$)/i);
+  const bassRoot=slash?magicPitchClass(slash[1]):root;
+  const time=item&&typeof item==="object"?(item.start_seconds??item.start_time_seconds??item.start_ms/1000??item.start??item.start_time??item.timestamp??item.time):null;
+  const end=item&&typeof item==="object"?(item.end_seconds??item.end_time_seconds??item.end_ms/1000??item.end??item.end_time):null;
+  return {root,intervals,bassRoot,start:Number.isFinite(Number(time))?Number(time):null,end:Number.isFinite(Number(end))?Number(end):null,index};
+ }).filter(Boolean);
+ const bpm=Number(meta?.tempo??meta?.bpm??meta?.tempo_bpm)||null,beat=60/(bpm||100);
+ const chords=[],bass=[];
+ parsed.forEach((c,i)=>{
+  const start=c.start===null?i*beat*4:c.start;
+  const next=parsed[i+1]?.start;
+  const end=c.end!==null&&c.end>start?c.end:next!==undefined&&next!==null&&next>start?next:start+beat*4;
+  c.intervals.forEach(semitone=>chords.push({midi:48+c.root+semitone,start,end,kind:"chord"}));
+  bass.push({midi:36+c.bassRoot,start,end,kind:"bass"});
+ });
+ return {chords,bass,tempo:bpm,key:meta?.key??meta?.detected_key??meta?.musical_key??null};
+}
+function importMagicChords(){
+ if(!new URLSearchParams(location.search).has("import"))return;
+ try{
+  const saved=localStorage.getItem("scoreproofMagicChords");if(!saved)return;
+  const parsed=magicChordNotes(JSON.parse(saved).data);localStorage.removeItem("scoreproofMagicChords");
+  if(!parsed.chords.length){setStatus("buildStatus","The analysis was received, but no readable chord symbols were found.","err");return;}
+  if(parsed.tempo){$("tempo").value=Math.round(parsed.tempo);}
+  if(parsed.key){const key=String(parsed.key).replace("Db","C#").replace("D#","Eb").replace("Gb","F#").replace("G#","Ab").replace("A#","Bb");if([...$("key").options].some(o=>o.value===key))$("key").value=key;}
+  tracks=tracks.filter(t=>t.kind!=="chord"&&t.kind!=="bass");
+  tracks.push({name:"Magic Chords · Piano",kind:"chord",instrument:"piano",notes:parsed.chords});
+  tracks.push({name:"Chord-root Bass",kind:"bass",instrument:"bass",notes:parsed.bass});
+  if(!tracks.some(t=>t.kind==="drum"))tracks.push({name:"Chord-follow Groove",kind:"drum",instrument:$("drumSound").value,notes:makeGroove()});
+  render();
+  setStatus("buildStatus","Imported "+(parsed.chords.length/3|0)+" chord events from Magic Chords. Piano, bass and groove layers are ready.","ok");
+ }catch(e){setStatus("buildStatus","Could not import the Magic Chords analysis: "+e.message,"err");}
+}
+importMagicChords();
 </script>
 </body>
 </html>

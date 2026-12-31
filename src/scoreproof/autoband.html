@@ -125,8 +125,8 @@ function magicChordNotes(data){
   else if(quality.includes("6"))intervals.push(9);
   const slash=String(symbol).match(/\/([A-G][#b]?)(?:\b|$)/i);
   const bassRoot=slash?magicPitchClass(slash[1]):root;
-  const time=item&&typeof item==="object"?(item.start_seconds??item.start_time_seconds??item.start_ms/1000??item.start??item.start_time??item.timestamp??item.time):null;
-  const end=item&&typeof item==="object"?(item.end_seconds??item.end_time_seconds??item.end_ms/1000??item.end??item.end_time):null;
+  const time=item&&typeof item==="object"?(item.start_seconds??item.start_time_seconds??(item.start_ms!=null?item.start_ms/1000:null)??item.start??item.start_time??item.timestamp??item.time):null;
+  const end=item&&typeof item==="object"?(item.end_seconds??item.end_time_seconds??(item.end_ms!=null?item.end_ms/1000:null)??item.end??item.end_time):null;
   return {root,intervals,bassRoot,start:Number.isFinite(Number(time))?Number(time):null,end:Number.isFinite(Number(end))?Number(end):null,index};
  }).filter(Boolean);
  const bpm=Number(meta?.tempo??meta?.bpm??meta?.tempo_bpm)||null,beat=60/(bpm||100);
@@ -138,7 +138,7 @@ function magicChordNotes(data){
   c.intervals.forEach(semitone=>chords.push({midi:48+c.root+semitone,start,end,kind:"chord"}));
   bass.push({midi:36+c.bassRoot,start,end,kind:"bass"});
  });
- return {chords,bass,tempo:bpm,key:meta?.key??meta?.detected_key??meta?.musical_key??null};
+ return {chords,bass,tempo:bpm,key:meta?.key??meta?.detected_key??meta?.musical_key??null,chordCount:parsed.length};
 }
 function importMagicChords(){
  if(!new URLSearchParams(location.search).has("import"))return;
